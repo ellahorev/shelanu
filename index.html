@@ -1,0 +1,1855 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>פורטל צוות בית ספר "שלנו" - תשפ"ז</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        // הגדרת פלטת צבעים אחידה, מרגיעה ואפורה-כחולה במקום הסגול
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        indigo: {
+                            50: '#f4f6f8',
+                            100: '#e3e8ee',
+                            200: '#cbd4e1',
+                            300: '#aab9cb',
+                            400: '#839eb5',
+                            500: '#64829d',
+                            600: '#4f6880',
+                            700: '#415568',
+                            800: '#384655',
+                            850: '#344150',
+                            900: '#313c47',
+                            950: '#232b33',
+                        },
+                        purple: {
+                            50: '#f4f6f8',
+                            100: '#e3e8ee',
+                            200: '#cbd4e1',
+                            300: '#aab9cb',
+                            400: '#839eb5',
+                            500: '#64829d',
+                            600: '#4f6880',
+                            700: '#415568',
+                            800: '#384655',
+                            900: '#313c47',
+                            950: '#232b33',
+                        },
+                        sky: {
+                            50: '#f4f6f8',
+                            100: '#e3e8ee',
+                            200: '#cbd4e1',
+                            300: '#aab9cb',
+                            400: '#839eb5',
+                            500: '#64829d',
+                            600: '#4f6880',
+                            700: '#415568',
+                            800: '#384655',
+                            900: '#313c47',
+                            950: '#232b33',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Font: Assistant for clean, modern, and accessible Hebrew typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@300;400;500;600;700&family=Varela+Round&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: 'Assistant', sans-serif;
+            background-color: #f8fafc;
+            line-height: 1.6; /* הגדלת המרווח בין שורות לקריאות גבוהה יותר */
+        }
+        /* הגדרה שהכותרות ישתמשו בגופן המעוגל החדש */
+        h1, h2, h3, h4 {
+            font-family: 'Varela Round', sans-serif;
+        }
+        /* Custom scrollbar for beautiful dashboard tables */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="min-h-screen text-lg text-slate-800 antialiased overflow-x-hidden tracking-wide">
+
+    <!-- React Root Mount Node -->
+    <div id="root"></div>
+
+    <!-- React and ReactDOM from CDN -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <!-- Babel for inline JSX compilation -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, query, onSnapshot, addDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Global objects that will be populated and used inside React Component
+        window.firebaseAvailable = false;
+        window.db = null;
+        window.auth = null;
+        window.appId = typeof __app_id !== 'undefined' ? __app_id : 'shelanu-school-portal';
+
+        // Check if configuration exists
+        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+            try {
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                window.db = getFirestore(app);
+                window.auth = getAuth(app);
+                window.firebaseAvailable = true;
+
+                // Handle Auth
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    signInWithCustomToken(window.auth, __initial_auth_token).catch(() => {
+                        signInAnonymously(window.auth).catch(e => console.warn("Anonymous signin failed:", e));
+                    });
+                } else {
+                    signInAnonymously(window.auth).catch(e => console.warn("Anonymous signin failed:", e));
+                }
+            } catch (err) {
+                console.warn("Firebase failed to initialize, running in Local-First Mode", err);
+            }
+        }
+    </script>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
+
+        const JEWISH_HOLIDAYS_2026_2027 = [
+            { date: "2026-09-11", title: "ערב ראש השנה תשפ\"ז", type: "holiday" },
+            { date: "2026-09-12", title: "ראש השנה א'", type: "holiday" },
+            { date: "2026-09-13", title: "ראש השנה ב'", type: "holiday" },
+            { date: "2026-09-20", title: "ערב יום כיפור", type: "holiday" },
+            { date: "2026-09-21", title: "יום כיפור", type: "holiday" },
+            { date: "2026-09-25", title: "ערב סוכות", type: "holiday" },
+            { date: "2026-09-26", title: "חג סוכות א'", type: "holiday" },
+            { date: "2026-09-27", title: "חול המועד סוכות", type: "holiday" },
+            { date: "2026-09-28", title: "חול המועד סוכות", type: "holiday" },
+            { date: "2026-09-29", title: "חול המועד סוכות", type: "holiday" },
+            { date: "2026-09-30", title: "חול המועד סוכות", type: "holiday" },
+            { date: "2026-10-01", title: "חול המועד סוכות", type: "holiday" },
+            { date: "2026-10-02", title: "הושענא רבה", type: "holiday" },
+            { date: "2026-10-03", title: "שמיני עצרת / שמחת תורה", type: "holiday" },
+            { date: "2026-12-04", title: "ערב חנוכה (נר ראשון)", type: "holiday" },
+            { date: "2026-12-05", title: "חנוכה יום א'", type: "holiday" },
+            { date: "2026-12-06", title: "חנוכה יום ב'", type: "holiday" },
+            { date: "2026-12-07", title: "חנוכה יום ג'", type: "holiday" },
+            { date: "2026-12-08", title: "חנוכה יום ד'", type: "holiday" },
+            { date: "2026-12-09", title: "חנוכה יום ה'", type: "holiday" },
+            { date: "2026-12-10", title: "חנוכה יום ו'", type: "holiday" },
+            { date: "2026-12-11", title: "חנוכה יום ז'", type: "holiday" },
+            { date: "2026-12-12", title: "חנוכה יום ח'", type: "holiday" },
+            { date: "2027-01-23", title: "ט\"ו בשבט", type: "holiday" },
+            { date: "2027-03-21", title: "תענית אסתר / ערב פורים", type: "holiday" },
+            { date: "2027-03-22", title: "פורים", type: "holiday" },
+            { date: "2027-03-23", title: "שושן פורים", type: "holiday" },
+            { date: "2027-04-21", title: "ערב פסח", type: "holiday" },
+            { date: "2027-04-22", title: "פסח א'", type: "holiday" },
+            { date: "2027-04-23", title: "פסח חול המועד", type: "holiday" },
+            { date: "2027-04-24", title: "פסח חול המועד", type: "holiday" },
+            { date: "2027-04-25", title: "פסח חול המועד", type: "holiday" },
+            { date: "2027-04-26", title: "פסח חול המועד", type: "holiday" },
+            { date: "2027-04-27", title: "פסח חול המועד", type: "holiday" },
+            { date: "2027-04-28", title: "שביעי של פסח", type: "holiday" },
+            { date: "2027-05-12", title: "יום העצמאות", type: "holiday" },
+            { date: "2027-05-25", title: "ל\"ג בעומר", type: "holiday" },
+            { date: "2027-06-10", title: "ערב שבועות", type: "holiday" },
+            { date: "2027-06-11", title: "שבועות א'", type: "holiday" }
+        ];
+
+        const INITIAL_NOTICES = [
+            { id: "init-1", title: "ברוכים הבאים לשנת הלימודים תשפ\"ז!", content: "שנה טובה ומוצלחת לכל המורות, הסייעות ותומכות ההוראה הנפלאות בבית ספרנו. מאחלת לנו שנת עשייה, שיתוף פעולה וצמיחה הדדית.", author: "אילת המנהלת", authorRole: "principal", date: "2026-09-01", importance: "urgent" },
+            { id: "init-2", title: "עדכוני היערכות לימי הורים", content: "אנא הקפידו למלא את טבלאות שיבוץ הזמנים עבור ימי ההורים הקרבים. פרטים מלאים נשלחו במייל.", author: "אלה הסגנית מנהלת", authorRole: "vice", date: "2026-10-15", importance: "high" },
+            { id: "init-3", title: "חדר יועצת פתוח לשיח פדגוגי", content: "צוות יקר, דלתי תמיד פתוחה בפניכן לכל התייעצות בנושאי הכלה, התנהגות או סיוע רגשי לתלמידים.", author: "יונית היועצת", authorRole: "counselor", date: "2026-09-08", importance: "normal" },
+            { id: "init-4", title: "הנחיות להזמנת ציוד משרדי", content: "מורות יקרות, יש להגיש בקשות הצטיידות עד סוף כל חודש קלנדרי על מנת שאוכל לרכז ולבצע רכישה מסודרת.", author: "יערה המנהלנית", authorRole: "admin", date: "2026-09-03", importance: "normal" }
+        ];
+
+        const INITIAL_CALENDAR_EVENTS = [
+            { id: "ev-1", title: "יום הולדת לשולי הגננת 🎂", date: "2026-09-15", category: "birthday", description: "נחגוג בחדר מורים בשעה 10:10" },
+            { id: "ev-2", title: "יום ספורט בית ספרי 🏆", date: "2026-10-22", category: "school-day", description: "כל הילדים מגיעים בחולצות לבנות" },
+            { id: "ev-3", title: "יום הורים מחצית א'", date: "2026-11-18", category: "parents-day", description: "בין השעות 16:00 ל-20:00" },
+            { id: "ev-4", title: "מבחן שכבתי במתמטיקה (ה'-ו')", date: "2026-12-15", category: "exam", description: "שעתיים ראשונות" }
+        ];
+
+        const FACILITIES = [
+            { id: "computer", name: "חדר מחשבים", icon: "fa-laptop" },
+            { id: "kitchen", name: "מטבח לימודי", icon: "fa-utensils" },
+            { id: "immersive", name: "כיתה אמרסיבית", icon: "fa-vr-cardboard" },
+            { id: "dynamic-class", name: "דינמיק קלאס", icon: "fa-arrows-spin" },
+            { id: "dynamiclick", name: "דינמיקליק", icon: "fa-computer-mouse" }
+        ];
+
+        const DEFAULT_DUTY_ROSTER = {
+            "morning-1": { name: "מבואת א'-ב' + חצר", Sun: "שרונה", Mon: "מיכל", Tue: "גלית", Wed: "דנה", Thu: "חנה", Fri: "רעות" },
+            "morning-2": { name: "מבואת ג'-ו' + חצר אחורית", Sun: "רונית", Mon: "לילך", Tue: "נירה", Wed: "אסתי", Thu: "סיגל", Fri: "רותי" },
+            "morning-3": { name: "אמפיגן", Sun: "תמר", Mon: "מאיה", Tue: "ענת", Wed: "רחל", Thu: "ליאת", Fri: "אורית" },
+            "long-1": { name: "מבואת א'-ב'", Sun: "גלית", Mon: "ורד", Tue: "חני", Wed: "מירי", Thu: "ניצה", Fri: "נורית" },
+            "long-2": { name: "חצר א'-ב'", Sun: "שרון", Mon: "טל", Tue: "קרן", Wed: "מור", Thu: "נעמה", Fri: "שיר" },
+            "long-3": { name: "מבואת ג'-ד'", Sun: "עדי", Mon: "יעל", Tue: "שירה", Wed: "הדס", Thu: "לירון", Fri: "לימור" },
+            "long-4": { name: "מבואת ה'-ו' ואמפיגן תחתון", Sun: "מיטל", Mon: "לימור", Tue: "סמדר", Wed: "זהבה", Thu: "אביטל", Fri: "גילה" },
+            "long-5": { name: "אמפיגן עליון וספרייה", Sun: "זהבית", Mon: "דבי", Tue: "נטע", Wed: "רונה", Thu: "אודליה", Fri: "" },
+            "long-6": { name: "חצר אחורית", Sun: "אילנית", Mon: "קרנית", Tue: "מירב", Wed: "פזית", Thu: "חגית", Fri: "" },
+            "short-1": { name: "מבואת א'-ב'", Sun: "קרן", Mon: "דליה", Tue: "יהודית", Wed: "אורנה", Thu: "טלי", Fri: "" },
+            "short-2": { name: "חצר א'-ב'", Sun: "ניר", Mon: "ליאור", Tue: "ברק", Wed: "נועם", Thu: "גילי", Fri: "" },
+            "short-3": { name: "מבואת ג'-ד'", Sun: "אלון", Mon: "קובי", Tue: "עידן", Wed: "עומר", Thu: "שי", Fri: "" },
+            "short-4": { name: "מבואת ה'-ו' ואמפיגן תחתון", Sun: "דורית", Mon: "צופית", Tue: "בתיה", Wed: "רבקה", Thu: "יוכבד", Fri: "" },
+            "short-5": { name: "אמפיגן עליון וספרייה", Sun: "חביבה", Mon: "ירדן", Tue: "גל", Wed: "נור", Thu: "יסמין", Fri: "" },
+            "short-6": { name: "חצר אחורית", Sun: "שרי", Mon: "נועה", Tue: "אדווה", Wed: "יסמין", Thu: "שרון", Fri: "" }
+        };
+
+        const lessons = [1, 2, 3, 4, 5, 6];
+        const daysWeek = [
+            { code: "Sun", name: "ראשון" },
+            { code: "Mon", name: "שני" },
+            { code: "Tue", name: "שלישי" },
+            { code: "Wed", name: "רביעי" },
+            { code: "Thu", name: "חמישי" },
+            { code: "Fri", name: "שישי" }
+        ];
+
+        function App() {
+            // Authentication & User State
+            const [isLoggedIn, setIsLoggedIn] = useState(false);
+            const [userRole, setUserRole] = useState(null); // 'management' or 'teacher'
+            const [userName, setUserName] = useState('');
+            const [selectedManager, setSelectedManager] = useState('');
+            const [loginError, setLoginError] = useState('');
+
+            // App State
+            const [activeTab, setActiveTab] = useState('dashboard');
+            const [notices, setNotices] = useState([]);
+            const [calendarEvents, setCalendarEvents] = useState([]);
+            const [dutyRoster, setDutyRoster] = useState(DEFAULT_DUTY_ROSTER);
+            const [facilityBookings, setFacilityBookings] = useState({});
+            const [isCloudSynced, setIsCloudSynced] = useState(false);
+
+            // Active Facility View
+            const [activeFacility, setActiveFacility] = useState('computer');
+
+            // Form/Modal states
+            const [noticeModalOpen, setNoticeModalOpen] = useState(false);
+            const [newNotice, setNewNotice] = useState({ id: null, title: '', content: '', importance: 'normal', authorRole: '' });
+            const [calendarModalOpen, setCalendarModalOpen] = useState(false);
+            const [newCalendarEvent, setNewCalendarEvent] = useState({ id: null, title: '', date: '', category: 'birthday', description: '' });
+            const [selectedCalendarDate, setSelectedCalendarDate] = useState('');
+            const [bookingModalOpen, setBookingModalOpen] = useState(false);
+            const [selectedBookingCell, setSelectedBookingCell] = useState(null);
+            const [newBooking, setNewBooking] = useState({ teacher: '', grade: '', title: '' });
+            const [bookingWeekOffset, setBookingWeekOffset] = useState(0);
+
+            const [currentMonthIndex, setCurrentMonthIndex] = useState(0); 
+            const schoolMonths = [
+                { name: "ספטמבר 2026", year: 2026, month: 8, label: "אלול תשפ\"ו - תשרי תשפ\"ז" },
+                { name: "אוקטובר 2026", year: 2026, month: 9, label: "תשרי - חשוון תשפ\"ז" },
+                { name: "נובמבר 2026", year: 2026, month: 10, label: "חשוון - כסלו תשפ\"ז" },
+                { name: "דצמבר 2026", year: 2026, month: 11, label: "כסלו - טבת תשפ\"ז" },
+                { name: "ינואר 2027", year: 2027, month: 0, label: "טבת - שבט תשפ\"ז" },
+                { name: "פברואר 2027", year: 2027, month: 1, label: "שבט - אדר תשפ\"ז" },
+                { name: "מרץ 2027", year: 2027, month: 2, label: "אדר - ניסן תשפ\"ז" },
+                { name: "אפריל 2027", year: 2027, month: 3, label: "ניסן - אייר תשפ\"ז" },
+                { name: "מאי 2027", year: 2027, month: 4, label: "אייר - סיון תשפ\"ז" },
+                { name: "יוני 2027", year: 2027, month: 5, label: "סיון - תמוז תשפ\"ז" }
+            ];
+
+            const [editingDutyCell, setEditingDutyCell] = useState(null);
+            const [editingDutyValue, setEditingDutyValue] = useState("");
+
+            // Calculate current real-world day index (0 = Sun, 1 = Mon ... 5 = Fri, 6 = Sat)
+            const todayDayIndex = new Date().getDay();
+            const dayKeys = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sun"]; // Map Sat to Sun or default
+            const currentDayKey = dayKeys[todayDayIndex] || "Sun";
+            const currentDayName = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "ראשון"][todayDayIndex] || "ראשון";
+
+            // Load resources
+            useEffect(() => {
+                const localNotices = localStorage.getItem("shelanu_notices");
+                const localCalendar = localStorage.getItem("shelanu_calendar");
+                const localDuty = localStorage.getItem("shelanu_duty");
+                const localBookings = localStorage.getItem("shelanu_bookings");
+
+                if (localNotices) setNotices(JSON.parse(localNotices));
+                else setNotices(INITIAL_NOTICES);
+
+                if (localCalendar) setCalendarEvents(JSON.parse(localCalendar));
+                else setCalendarEvents(INITIAL_CALENDAR_EVENTS);
+
+                if (localDuty) setDutyRoster(JSON.parse(localDuty));
+                else setDutyRoster(DEFAULT_DUTY_ROSTER);
+
+                if (localBookings) setFacilityBookings(JSON.parse(localBookings));
+                else setFacilityBookings({});
+
+                let checkTimer = setTimeout(() => {
+                    if (window.firebaseAvailable && window.db) {
+                        try {
+                            const appId = window.appId;
+                            setIsCloudSynced(true);
+
+                            // Sync Notices
+                            const noticesRef = doc(window.db, 'artifacts', appId, 'public', 'data', 'notices');
+                            onSnapshot(noticesRef, (docSnap) => {
+                                if (docSnap.exists() && docSnap.data().items) {
+                                    setNotices(docSnap.data().items);
+                                    localStorage.setItem("shelanu_notices", JSON.stringify(docSnap.data().items));
+                                }
+                            }, (err) => console.log("Notices snapshot error:", err));
+
+                            // Sync Calendar Events
+                            const calendarRef = doc(window.db, 'artifacts', appId, 'public', 'data', 'calendar');
+                            onSnapshot(calendarRef, (docSnap) => {
+                                if (docSnap.exists() && docSnap.data().items) {
+                                    setCalendarEvents(docSnap.data().items);
+                                    localStorage.setItem("shelanu_calendar", JSON.stringify(docSnap.data().items));
+                                }
+                            }, (err) => console.log("Calendar snapshot error:", err));
+
+                            // Sync Duty Roster
+                            const dutyRef = doc(window.db, 'artifacts', appId, 'public', 'data', 'duty_roster');
+                            onSnapshot(dutyRef, (docSnap) => {
+                                if (docSnap.exists() && docSnap.data().roster) {
+                                    setDutyRoster(docSnap.data().roster);
+                                    localStorage.setItem("shelanu_duty", JSON.stringify(docSnap.data().roster));
+                                }
+                            }, (err) => console.log("Duty snapshot error:", err));
+
+                            // Sync Room Bookings
+                            const bookingsRef = doc(window.db, 'artifacts', appId, 'public', 'data', 'bookings');
+                            onSnapshot(bookingsRef, (docSnap) => {
+                                if (docSnap.exists() && docSnap.data().bookings) {
+                                    setFacilityBookings(docSnap.data().bookings);
+                                    localStorage.setItem("shelanu_bookings", JSON.stringify(docSnap.data().bookings));
+                                }
+                            }, (err) => console.log("Bookings snapshot error:", err));
+
+                        } catch (e) {
+                            console.warn("Could not initiate Firestore streams, working with local database.", e);
+                            setIsCloudSynced(false);
+                        }
+                    }
+                }, 1000);
+
+                return () => clearTimeout(checkTimer);
+            }, []);
+
+            const saveNoticesToStore = async (updatedNotices) => {
+                setNotices(updatedNotices);
+                localStorage.setItem("shelanu_notices", JSON.stringify(updatedNotices));
+                if (window.firebaseAvailable && window.db) {
+                    try {
+                        const noticesRef = doc(window.db, 'artifacts', window.appId, 'public', 'data', 'notices');
+                        await setDoc(noticesRef, { items: updatedNotices });
+                    } catch (e) {
+                        console.error("Firestore Save Error (Notices):", e);
+                    }
+                }
+            };
+
+            const saveCalendarToStore = async (updatedCalendar) => {
+                setCalendarEvents(updatedCalendar);
+                localStorage.setItem("shelanu_calendar", JSON.stringify(updatedCalendar));
+                if (window.firebaseAvailable && window.db) {
+                    try {
+                        const calendarRef = doc(window.db, 'artifacts', window.appId, 'public', 'data', 'calendar');
+                        await setDoc(calendarRef, { items: updatedCalendar });
+                    } catch (e) {
+                        console.error("Firestore Save Error (Calendar):", e);
+                    }
+                }
+            };
+
+            const saveDutyRosterToStore = async (updatedDuty) => {
+                setDutyRoster(updatedDuty);
+                localStorage.setItem("shelanu_duty", JSON.stringify(updatedDuty));
+                if (window.firebaseAvailable && window.db) {
+                    try {
+                        const dutyRef = doc(window.db, 'artifacts', window.appId, 'public', 'data', 'duty_roster');
+                        await setDoc(dutyRef, { roster: updatedDuty });
+                    } catch (e) {
+                        console.error("Firestore Save Error (Duty):", e);
+                    }
+                }
+            };
+
+            const saveBookingsToStore = async (updatedBookings) => {
+                setFacilityBookings(updatedBookings);
+                localStorage.setItem("shelanu_bookings", JSON.stringify(updatedBookings));
+                if (window.firebaseAvailable && window.db) {
+                    try {
+                        const bookingsRef = doc(window.db, 'artifacts', window.appId, 'public', 'data', 'bookings');
+                        await setDoc(bookingsRef, { bookings: updatedBookings });
+                    } catch (e) {
+                        console.error("Firestore Save Error (Bookings):", e);
+                    }
+                }
+            };
+
+            const handleLogin = (e) => {
+                e.preventDefault();
+                const form = e.target;
+                const username = form.username.value.trim();
+                const password = form.password.value;
+
+                if (username === 'מורה' && password === 'שלנו2026') {
+                    setUserRole('teacher');
+                    setUserName('צוות מורים וסייעות');
+                    setIsLoggedIn(true);
+                    setLoginError('');
+                } else if (password === 'ניהולשלי' && ['אילת', 'אלה', 'יונית', 'יערה'].includes(username)) {
+                    setUserRole('management');
+                    setSelectedManager(username);
+                    let fullTitle = '';
+                    if (username === 'אילת') fullTitle = 'אילת (מנהלת בית הספר)';
+                    if (username === 'אלה') fullTitle = 'אלה (סגנית מנהלת)';
+                    if (username === 'יונית') fullTitle = 'יונית (יועצת חינוכית)';
+                    if (username === 'יערה') fullTitle = 'יערה (מנהלנית בית הספר)';
+                    
+                    setUserName(fullTitle);
+                    setIsLoggedIn(true);
+                    setLoginError('');
+                } else {
+                    setLoginError('שם משתמש או סיסמה אינם נכונים. אנא בדקו את פרטי ההתחברות המופיעים מטה.');
+                }
+            };
+
+            const handleLogout = () => {
+                setIsLoggedIn(false);
+                setUserRole(null);
+                setUserName('');
+                setSelectedManager('');
+            };
+
+            const handleOpenNoticeModal = (notice = null) => {
+                if (notice) {
+                    setNewNotice({ ...notice });
+                } else {
+                    let authorText = userName;
+                    setNewNotice({ id: null, title: '', content: '', importance: 'normal', authorRole: selectedManager, authorName: authorText });
+                }
+                setNoticeModalOpen(true);
+            };
+
+            const handleSaveNotice = (e) => {
+                e.preventDefault();
+                if (userRole !== 'management') return;
+
+                let authorTitle = "";
+                if (selectedManager === 'אילת') authorTitle = "אילת המנהלת";
+                if (selectedManager === 'אלה') authorTitle = "אלה הסגנית מנהלת";
+                if (selectedManager === 'יונית') authorTitle = "יונית היועצת";
+                if (selectedManager === 'יערה') authorTitle = "יערה המנהלנית";
+
+                if (newNotice.id) {
+                    const updated = notices.map(item => item.id === newNotice.id ? { ...newNotice, date: new Date().toISOString().split('T')[0] } : item);
+                    saveNoticesToStore(updated);
+                } else {
+                    const created = [
+                        {
+                            id: "notice-" + Date.now(),
+                            title: newNotice.title,
+                            content: newNotice.content,
+                            importance: newNotice.importance,
+                            author: authorTitle,
+                            authorRole: selectedManager,
+                            date: new Date().toISOString().split('T')[0]
+                        },
+                        ...notices
+                    ];
+                    saveNoticesToStore(created);
+                }
+                setNoticeModalOpen(false);
+            };
+
+            const handleDeleteNotice = (id) => {
+                if (userRole !== 'management') return;
+                const filtered = notices.filter(item => item.id !== id);
+                saveNoticesToStore(filtered);
+            };
+
+            const currentMonthInfo = schoolMonths[currentMonthIndex];
+            
+            const daysInMonthGrid = useMemo(() => {
+                const year = currentMonthInfo.year;
+                const month = currentMonthInfo.month;
+                const firstDayIndex = new Date(year, month, 1).getDay();
+                const totalDays = new Date(year, month + 1, 0).getDate();
+                
+                const grid = [];
+                for (let i = 0; i < firstDayIndex; i++) {
+                    grid.push(null);
+                }
+                for (let d = 1; d <= totalDays; d++) {
+                    grid.push(d);
+                }
+                return grid;
+            }, [currentMonthIndex]);
+
+            const currentBookingWeekDays = useMemo(() => {
+                const baseDate = new Date();
+                const dayOfWeek = baseDate.getDay();
+                const sunday = new Date(baseDate);
+                sunday.setDate(baseDate.getDate() - dayOfWeek + (bookingWeekOffset * 7));
+                
+                return [0, 1, 2, 3, 4, 5].map(offset => {
+                    const d = new Date(sunday);
+                    d.setDate(sunday.getDate() + offset);
+                    const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                    const displayStr = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+                    const name = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי"][offset];
+                    return { name, dateStr, displayStr };
+                });
+            }, [bookingWeekOffset]);
+
+            const getDayContent = (day) => {
+                if (!day) return { holidays: [], events: [] };
+                const dayStr = `${currentMonthInfo.year}-${String(currentMonthInfo.month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                
+                const holidays = JEWISH_HOLIDAYS_2026_2027.filter(h => h.date === dayStr);
+                const events = calendarEvents.filter(e => e.date === dayStr);
+                
+                return { holidays, events, dateStr: dayStr };
+            };
+
+            const handleOpenCalendarModal = (dateStr, event = null) => {
+                if (userRole !== 'management') return;
+                setSelectedCalendarDate(dateStr);
+                if (event) {
+                    setNewCalendarEvent({ ...event });
+                } else {
+                    setNewCalendarEvent({ id: null, title: '', date: dateStr, category: 'birthday', description: '' });
+                }
+                setCalendarModalOpen(true);
+            };
+
+            const handleSaveCalendarEvent = (e) => {
+                e.preventDefault();
+                if (userRole !== 'management') return;
+
+                if (newCalendarEvent.id) {
+                    const updated = calendarEvents.map(ev => ev.id === newCalendarEvent.id ? newCalendarEvent : ev);
+                    saveCalendarToStore(updated);
+                } else {
+                    const created = [
+                        ...calendarEvents,
+                        {
+                            id: "event-" + Date.now(),
+                            ...newCalendarEvent,
+                            date: selectedCalendarDate
+                        }
+                    ];
+                    saveCalendarToStore(created);
+                }
+                setCalendarModalOpen(false);
+            };
+
+            const handleDeleteCalendarEvent = (id) => {
+                if (userRole !== 'management') return;
+                const filtered = calendarEvents.filter(ev => ev.id !== id);
+                saveCalendarToStore(filtered);
+            };
+
+            const handleDutyCellClick = (rowId, dayCode, currentValue) => {
+                if (userRole !== 'management') return;
+                setEditingDutyCell({ rowId, dayCode });
+                setEditingDutyValue(currentValue || "");
+            };
+
+            const handleSaveDutyCell = () => {
+                if (!editingDutyCell) return;
+                const { rowId, dayCode } = editingDutyCell;
+                
+                const updated = {
+                    ...dutyRoster,
+                    [rowId]: {
+                        ...dutyRoster[rowId],
+                        [dayCode]: editingDutyValue
+                    }
+                };
+                
+                saveDutyRosterToStore(updated);
+                setEditingDutyCell(null);
+            };
+
+            const handleTeacherQuickClaimDuty = (rowId, dayCode, currentVal) => {
+                const teacherName = userName || "צוות מורים";
+                const text = currentVal ? "" : teacherName;
+                const updated = {
+                    ...dutyRoster,
+                    [rowId]: {
+                        ...dutyRoster[rowId],
+                        [dayCode]: text
+                    }
+                };
+                saveDutyRosterToStore(updated);
+            };
+
+            const handleOpenBookingModal = (dateStr, lesson, dayName) => {
+                const bookingKey = `${activeFacility}_${dateStr}_${lesson}`;
+                const existing = facilityBookings[bookingKey];
+                
+                setSelectedBookingCell({ facility: activeFacility, dateStr, dayName, lesson: lesson });
+                
+                if (existing) {
+                    setNewBooking({ ...existing });
+                } else {
+                    setNewBooking({ 
+                        teacher: userRole === 'management' ? userName : 'מורה / סייעת', 
+                        grade: '', 
+                        title: '' 
+                    });
+                }
+                setBookingModalOpen(true);
+            };
+
+            const handleSaveBooking = (e) => {
+                e.preventDefault();
+                if (!selectedBookingCell) return;
+
+                const bookingKey = `${selectedBookingCell.facility}_${selectedBookingCell.dateStr}_${selectedBookingCell.lesson}`;
+                const updatedBookings = {
+                    ...facilityBookings,
+                    [bookingKey]: {
+                        teacher: newBooking.teacher,
+                        grade: newBooking.grade,
+                        title: newBooking.title,
+                        timestamp: Date.now()
+                    }
+                };
+
+                saveBookingsToStore(updatedBookings);
+                setBookingModalOpen(false);
+            };
+
+            const handleDeleteBooking = () => {
+                if (!selectedBookingCell) return;
+                const bookingKey = `${selectedBookingCell.facility}_${selectedBookingCell.dateStr}_${selectedBookingCell.lesson}`;
+                
+                const updatedBookings = { ...facilityBookings };
+                delete updatedBookings[bookingKey];
+
+                saveBookingsToStore(updatedBookings);
+                setBookingModalOpen(false);
+            };
+
+            if (!isLoggedIn) {
+                return (
+                    <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4">
+                        <div className="w-full max-w-md bg-white rounded-3xl shadow-lg overflow-hidden border border-slate-100 relative">
+                            <div className="bg-gradient-to-l from-indigo-700 to-indigo-850 p-8 text-center text-white relative">
+                                <div className="absolute top-4 left-4 bg-white/15 backdrop-blur-md px-3 py-1 rounded-full text-xs font-medium">
+                                    תשפ"ז | 2026-2027
+                                </div>
+                                <h1 className="text-2xl font-bold tracking-tight mt-6">בית ספר יסודי "שלנו"</h1>
+                                <p className="text-indigo-100 text-sm mt-1">מערכת תורנויות, הודעות ושיבוץ מרחבים</p>
+                            </div>
+
+                            <form onSubmit={handleLogin} className="p-8 space-y-5">
+                                {loginError && (
+                                    <div className="bg-rose-50 text-rose-600 p-3 rounded-xl text-sm border border-rose-100 flex items-start gap-2">
+                                        <i className="fa-solid fa-triangle-exclamation mt-0.5"></i>
+                                        <span>{loginError}</span>
+                                    </div>
+                                )}
+
+                                <div>
+                                    <label className="block text-sm font-semibold text-slate-600 mb-1">שם משתמש</label>
+                                    <div className="relative">
+                                        <input 
+                                            type="text" 
+                                            name="username" 
+                                            required
+                                            className="w-full pr-10 pl-3 py-2.5 rounded-xl border border-slate-200 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition text-right"
+                                            placeholder="הזינו שם משתמש"
+                                        />
+                                        <i className="fa-regular fa-user absolute right-3.5 top-3.5 text-slate-400"></i>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label className="block text-sm font-semibold text-slate-600 mb-1">סיסמה סודית</label>
+                                    <div className="relative">
+                                        <input 
+                                            type="password" 
+                                            name="password" 
+                                            required
+                                            className="w-full pr-10 pl-3 py-2.5 rounded-xl border border-slate-200 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition text-right"
+                                            placeholder="••••••••"
+                                        />
+                                        <i className="fa-solid fa-lock absolute right-3.5 top-3.5 text-slate-400"></i>
+                                    </div>
+                                </div>
+
+                                <button 
+                                    type="submit"
+                                    className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-xl shadow-sm transition-all active:scale-[0.98] mt-2 text-center"
+                                >
+                                    כניסה למערכת <i className="fa-solid fa-arrow-left mr-1.5 text-sm"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="min-h-screen flex flex-col bg-slate-50 text-slate-800">
+                    
+                    {/* Header Nav Bar */}
+                    <header className="bg-white border-b border-slate-200 shadow-sm sticky top-0 z-30">
+                        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                            <div className="flex justify-between h-16 items-center">
+                                
+                                <div className="flex items-center gap-3">
+                                    <div>
+                                        <span className="font-bold text-lg text-slate-900 block leading-tight">בית ספר יסודי "שלנו"</span>
+                                        <span className="text-xs text-indigo-600 font-medium">שנת לימודים תשפ"ז | 2026-2027</span>
+                                    </div>
+                                </div>
+
+                                <div className="hidden md:flex items-center gap-2">
+                                    {isCloudSynced ? (
+                                        <span className="bg-indigo-50 text-indigo-700 text-xs px-3 py-1 rounded-full font-semibold flex items-center gap-1.5 border border-indigo-100">
+                                            <span className="w-2 h-2 rounded-full bg-indigo-500 animate-pulse"></span>
+                                            מחובר לענן בזמן אמת
+                                        </span>
+                                    ) : (
+                                        <span className="bg-amber-50 text-amber-700 text-xs px-3 py-1 rounded-full font-semibold flex items-center gap-1.5 border border-amber-100">
+                                            <span className="w-2 h-2 rounded-full bg-amber-500"></span>
+                                            מצב מקומי (דפדפן)
+                                        </span>
+                                    )}
+                                </div>
+
+                                <div className="flex items-center gap-3">
+                                    <div className="text-left md:text-right">
+                                        <span className="text-xs text-slate-400 block">שלום לך,</span>
+                                        <span className="font-semibold text-sm text-slate-800 flex items-center gap-1">
+                                            <i className="fa-solid fa-circle-user text-indigo-600"></i>
+                                            {userName}
+                                        </span>
+                                    </div>
+                                    <button 
+                                        onClick={handleLogout}
+                                        className="bg-slate-50 hover:bg-slate-100 text-slate-500 hover:text-red-500 p-2 rounded-xl transition-all active:scale-95 border border-slate-200"
+                                        title="התנתק"
+                                    >
+                                        <i className="fa-solid fa-power-off"></i>
+                                    </button>
+                                </div>
+
+                            </div>
+                        </div>
+                    </header>
+
+                    {/* Navigation Tabs */}
+                    <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+                        <div className="flex p-1 bg-slate-200/70 rounded-2xl self-start w-full md:w-auto overflow-x-auto gap-1 border border-slate-300/40">
+                            <button 
+                                onClick={() => setActiveTab('dashboard')}
+                                className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm transition-all whitespace-nowrap ${activeTab === 'dashboard' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+                            >
+                                <i className="fa-solid fa-bullhorn text-base"></i>
+                                עדכונים שוטפים
+                            </button>
+                            <button 
+                                onClick={() => setActiveTab('calendar')}
+                                className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm transition-all whitespace-nowrap ${activeTab === 'calendar' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+                            >
+                                <i className="fa-regular fa-calendar-days text-base"></i>
+                                לוח שנה תשפ"ז
+                            </button>
+                            <button 
+                                onClick={() => setActiveTab('duty')}
+                                className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm transition-all whitespace-nowrap ${activeTab === 'duty' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+                            >
+                                <i className="fa-solid fa-users text-base"></i>
+                                טבלת תורנויות צוות
+                            </button>
+                            <button 
+                                onClick={() => setActiveTab('booking')}
+                                className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm transition-all whitespace-nowrap ${activeTab === 'booking' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+                            >
+                                <i className="fa-regular fa-clock text-base"></i>
+                                שיבוץ חדרים ומרחבים
+                            </button>
+                        </div>
+                    </div>
+
+                    {/* Workspace Wrapper */}
+                    <div className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-6">
+
+                        {}
+                        {activeTab === 'dashboard' && (
+                            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                                
+                                {/* Right Side - Feed (2/3 width) */}
+                                <div className="lg:col-span-2 space-y-6">
+                                    <div className="flex justify-between items-center bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+                                        <div>
+                                            <h2 className="font-bold text-xl text-slate-900">לוח הודעות ועדכונים</h2>
+                                            <p className="text-slate-500 text-xs mt-1">הנחיות חשובות, שינויים ועדכונים שוטפים מהצוות המוביל</p>
+                                        </div>
+                                        {userRole === 'management' && (
+                                            <button 
+                                                onClick={() => handleOpenNoticeModal()}
+                                                className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 px-4 rounded-xl text-sm flex items-center gap-1.5 transition active:scale-95 shadow-sm"
+                                            >
+                                                <i className="fa-solid fa-plus"></i>
+                                                כתבי הודעה חדשה
+                                            </button>
+                                        )}
+                                    </div>
+
+                                    <div className="space-y-4">
+                                        {notices.length === 0 ? (
+                                            <div className="bg-white p-12 text-center rounded-2xl border border-dashed border-slate-200">
+                                                <i className="fa-solid fa-inbox text-slate-300 text-4xl mb-3"></i>
+                                                <p className="text-slate-500 font-medium">אין הודעות חדשות להצגה</p>
+                                            </div>
+                                        ) : (
+                                            notices.map((notice) => {
+                                                let badgeColor = "bg-slate-100 text-slate-700 border-slate-200";
+                                                let borderLeft = "border-slate-300";
+                                                if (notice.authorRole === 'principal') { badgeColor = "bg-indigo-50 text-indigo-700 border-indigo-200"; borderLeft = "border-indigo-600"; }
+                                                if (notice.authorRole === 'vice') { badgeColor = "bg-sky-50 text-sky-700 border-sky-200"; borderLeft = "border-sky-400"; }
+                                                if (notice.authorRole === 'counselor') { badgeColor = "bg-purple-50 text-purple-700 border-purple-200"; borderLeft = "border-purple-400"; }
+                                                if (notice.authorRole === 'admin') { badgeColor = "bg-slate-100 text-slate-700 border-slate-200"; borderLeft = "border-slate-500"; }
+
+                                                return (
+                                                    <div 
+                                                        key={notice.id} 
+                                                        className={`bg-white p-6 rounded-2xl shadow-sm border border-slate-200 border-r-4 ${borderLeft} transition hover:shadow-md relative`}
+                                                    >
+                                                        <div className="flex flex-wrap justify-between items-start gap-2 mb-3">
+                                                            <div className="flex items-center gap-2">
+                                                                <span className={`text-xs px-2.5 py-1 rounded-full font-semibold border ${badgeColor}`}>
+                                                                    {notice.author}
+                                                                </span>
+                                                                {notice.importance === 'urgent' && (
+                                                                    <span className="bg-rose-600 text-white text-[10px] uppercase font-bold px-2 py-0.5 rounded-md animate-pulse">
+                                                                        דחוף!
+                                                                    </span>
+                                                                )}
+                                                                {notice.importance === 'high' && (
+                                                                    <span className="bg-amber-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-md">
+                                                                        חשוב
+                                                                    </span>
+                                                                )}
+                                                            </div>
+
+                                                            <div className="flex items-center gap-2 text-xs text-slate-400">
+                                                                <span>{notice.date}</span>
+                                                                {userRole === 'management' && (
+                                                                    <div className="flex items-center gap-1.5 mr-2">
+                                                                        <button 
+                                                                            onClick={() => handleOpenNoticeModal(notice)}
+                                                                            className="hover:text-indigo-600 p-1 rounded hover:bg-slate-100" 
+                                                                            title="ערוך"
+                                                                        >
+                                                                            <i className="fa-solid fa-pen"></i>
+                                                                        </button>
+                                                                        <button 
+                                                                            onClick={() => handleDeleteNotice(notice.id)}
+                                                                            className="hover:text-rose-600 p-1 rounded hover:bg-slate-100" 
+                                                                            title="מחק"
+                                                                        >
+                                                                            <i className="fa-solid fa-trash"></i>
+                                                                        </button>
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                        </div>
+
+                                                        <h3 className="text-lg font-bold text-slate-950 mb-2">{notice.title}</h3>
+                                                        <p className="text-slate-600 text-sm whitespace-pre-line leading-relaxed">{notice.content}</p>
+                                                    </div>
+                                                );
+                                            })
+                                        )}
+                                    </div>
+                                </div>
+
+                                {}
+                                <div className="lg:col-span-1 space-y-6">
+                                    
+                                    {/* 1. Today in Shelanu School Card */}
+                                    <div className="bg-gradient-to-br from-indigo-700 via-indigo-800 to-slate-900 p-6 rounded-3xl text-white shadow-md relative overflow-hidden">
+                                        <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full blur-2xl transform translate-x-8 -translate-y-8"></div>
+                                        <h3 className="text-lg font-bold">היום בבית ספר "שלנו":</h3>
+                                        <p className="text-white/80 text-xs mt-1">מבט מהיר על מה שקורה היום ופעילויות קרובות</p>
+                                        
+                                        <hr className="my-4 border-white/10" />
+                                        
+                                        <div className="space-y-4">
+                                            <div className="flex items-center gap-3">
+                                                <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center text-sm">
+                                                    📅
+                                                </div>
+                                                <div>
+                                                    <span className="text-[10px] text-white/60 block">היום הנוכחי</span>
+                                                    <span className="text-sm font-semibold">יום {currentDayName} | {new Date().toLocaleDateString('he-IL')}</span>
+                                                </div>
+                                            </div>
+
+                                            <div className="flex items-center gap-3">
+                                                <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center text-sm">
+                                                    🎉
+                                                </div>
+                                                <div>
+                                                    <span className="text-[10px] text-white/60 block">החג הקרוב ביותר (תשפ"ז)</span>
+                                                    <span className="text-sm font-semibold">ראש השנה (11 בספטמבר 2026)</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* 2. Today's Roster Preview - ONLY shows current day based on real-time */}
+                                    <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+                                        <div className="flex justify-between items-center border-b border-slate-100 pb-3">
+                                            <h4 className="font-extrabold text-indigo-900 text-base bg-indigo-50 border border-indigo-100 px-3 py-1.5 rounded-xl shadow-sm flex items-center gap-2">
+                                                <i className="fa-solid fa-users-viewfinder text-indigo-600"></i>
+                                                תורנות יומית - יום {currentDayName}
+                                            </h4>
+                                            <span className="text-[11px] bg-indigo-100 text-indigo-800 px-2.5 py-1 rounded-full font-bold">
+                                                יומי
+                                            </span>
+                                        </div>
+
+                                        <p className="text-[11px] text-slate-500">
+                                            להלן חלוקת המורות והאזורים המשובצים ליום <strong>{currentDayName}</strong>:
+                                        </p>
+
+                                        {todayDayIndex === 6 ? (
+                                            /* Saturday Sabbath mode preview */
+                                            <div className="text-center py-6 bg-rose-50/30 rounded-2xl border border-rose-100 space-y-2">
+                                                <div className="text-2xl">🕯️🕯️</div>
+                                                <h5 className="font-bold text-rose-700 text-sm">שבת שלום ומבורך!</h5>
+                                                <p className="text-[11px] text-slate-500">אין לימודים ואין תורנויות היום.</p>
+                                            </div>
+                                        ) : (
+                                            /* Weekday preview */
+                                            <div className="space-y-3 max-h-[350px] overflow-y-auto pr-1">
+                                                
+                                                {/* Morning break */}
+                                                <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-150">
+                                                    <div className="text-[11px] font-bold text-indigo-700 flex justify-between">
+                                                        <span>תורנות בוקר</span>
+                                                        <span className="text-slate-400 font-normal">07:45 - 08:00</span>
+                                                    </div>
+                                                    <div className="mt-1.5 space-y-1">
+                                                        {["morning-1", "morning-2", "morning-3"].map(rowId => {
+                                                            const staff = dutyRoster[rowId]?.[currentDayKey];
+                                                            return (
+                                                                <div key={rowId} className="flex justify-between items-center text-xs">
+                                                                    <span className="text-slate-500 text-[11px]">{dutyRoster[rowId]?.name}:</span>
+                                                                    <span className={`font-semibold ${staff ? 'text-slate-800' : 'text-rose-400 italic'}`}>
+                                                                        {staff || "אין שיבוץ"}
+                                                                    </span>
+                                                                </div>
+                                                            );
+                                                        })}
+                                                    </div>
+                                                </div>
+
+                                                {/* Long break */}
+                                                <div className="bg-indigo-50/40 p-2.5 rounded-xl border border-indigo-100/60">
+                                                    <div className="text-[11px] font-bold text-indigo-800 flex justify-between">
+                                                        <span>הפסקה ארוכה</span>
+                                                        <span className="text-slate-400 font-normal">09:45 - 10:10</span>
+                                                    </div>
+                                                    <div className="mt-1.5 space-y-1">
+                                                        {["long-1", "long-2", "long-3", "long-4", "long-5", "long-6"].map(rowId => {
+                                                            const staff = dutyRoster[rowId]?.[currentDayKey];
+                                                            if (currentDayKey === 'Fri' && (rowId === 'long-5' || rowId === 'long-6')) {
+                                                                return null;
+                                                            }
+                                                            return (
+                                                                <div key={rowId} className="flex justify-between items-center text-xs">
+                                                                    <span className="text-slate-500 text-[11px] truncate max-w-[120px]">{dutyRoster[rowId]?.name}:</span>
+                                                                    <span className={`font-semibold ${staff ? 'text-slate-800' : 'text-rose-400 italic'}`}>
+                                                                        {staff || "אין שיבוץ"}
+                                                                    </span>
+                                                                </div>
+                                                            );
+                                                        })}
+                                                        {currentDayKey === 'Fri' && (
+                                                            <div className="text-center text-[11px] text-indigo-700 font-bold bg-white p-1 rounded border border-indigo-100">
+                                                                🕯️ שבת שלום ומבורך! 🕯️
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </div>
+
+                                                {/* Short break */}
+                                                {currentDayKey !== 'Fri' ? (
+                                                    <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-150">
+                                                        <div className="text-[11px] font-bold text-indigo-700 flex justify-between">
+                                                            <span>הפסקה קצרה</span>
+                                                            <span className="text-slate-400 font-normal">11:45 - 12:00</span>
+                                                        </div>
+                                                        <div className="mt-1.5 space-y-1">
+                                                            {["short-1", "short-2", "short-3", "short-4", "short-5", "short-6"].map(rowId => {
+                                                                const staff = dutyRoster[rowId]?.[currentDayKey];
+                                                                return (
+                                                                    <div key={rowId} className="flex justify-between items-center text-xs">
+                                                                        <span className="text-slate-500 text-[11px] truncate max-w-[120px]">{dutyRoster[rowId]?.name}:</span>
+                                                                        <span className={`font-semibold ${staff ? 'text-slate-800' : 'text-rose-400 italic'}`}>
+                                                                            {staff || "אין שיבוץ"}
+                                                                        </span>
+                                                                    </div>
+                                                                );
+                                                            })}
+                                                        </div>
+                                                    </div>
+                                                ) : (
+                                                    <div className="bg-slate-100 p-2.5 rounded-xl border border-slate-200 text-center text-xs font-semibold text-slate-500">
+                                                        <i className="fa-solid fa-bell-slash mr-1"></i>
+                                                        סיום לימודים ב-11:45 (אין הפסקה קצרה)
+                                                    </div>
+                                                )}
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* 3. Guide Card */}
+                                    <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                                        <h4 className="font-extrabold text-indigo-900 mb-4 text-base bg-indigo-50 border border-indigo-100 px-3 py-2 rounded-xl shadow-sm flex items-center gap-2 w-fit">
+                                            <i className="fa-solid fa-circle-question text-indigo-600"></i>
+                                            מדריך למורות ותומכות הוראה
+                                        </h4>
+                                        <ul className="space-y-2.5 text-xs text-slate-600 leading-relaxed">
+                                            <li className="flex items-start gap-2">
+                                                <span className="text-indigo-600 font-bold">•</span>
+                                                <span><strong>עדכונים שוטפים:</strong> מציג את כל הודעות הניהול והפרוטוקול מדי יום.</span>
+                                            </li>
+                                            <li className="flex items-start gap-2">
+                                                <span className="text-indigo-600 font-bold">•</span>
+                                                <span><strong>תורנויות:</strong> בדקו בקלות מי משובצת לחצר או לשערים ומנעו היעדרויות.</span>
+                                            </li>
+                                            <li className="flex items-start gap-2">
+                                                <span className="text-indigo-600 font-bold">•</span>
+                                                <span><strong>שיבוץ מרחבים:</strong> שריינו חדרים ספציפית לפי תאריכים מבוקשים ושעות מערכת.</span>
+                                            </li>
+                                        </ul>
+                                    </div>
+
+                                </div>
+
+                            </div>
+                        )}
+
+                        {}
+                        {activeTab === 'calendar' && (
+                            <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 space-y-6 animate-in fade-in">
+                                
+                                <div className="flex flex-col md:flex-row justify-between items-center gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                                    <div className="flex items-center gap-3">
+                                        <button 
+                                            onClick={() => setCurrentMonthIndex(prev => Math.max(0, prev - 1))}
+                                            disabled={currentMonthIndex === 0}
+                                            className="w-10 h-10 bg-white rounded-xl border border-slate-200 shadow-sm flex items-center justify-center text-slate-600 hover:bg-slate-100 disabled:opacity-40"
+                                        >
+                                            <i className="fa-solid fa-chevron-right"></i>
+                                        </button>
+
+                                        <div className="text-center md:text-right min-w-[200px]">
+                                            <h2 className="text-xl font-bold text-slate-900 leading-tight">
+                                                {currentMonthInfo.name}
+                                            </h2>
+                                            <p className="text-indigo-600 text-xs font-semibold">{currentMonthInfo.label}</p>
+                                        </div>
+
+                                        <button 
+                                            onClick={() => setCurrentMonthIndex(prev => Math.min(schoolMonths.length - 1, prev + 1))}
+                                            disabled={currentMonthIndex === schoolMonths.length - 1}
+                                            className="w-10 h-10 bg-white rounded-xl border border-slate-200 shadow-sm flex items-center justify-center text-slate-600 hover:bg-slate-100 disabled:opacity-40"
+                                        >
+                                            <i className="fa-solid fa-chevron-left"></i>
+                                        </button>
+                                    </div>
+
+                                    <div className="flex flex-wrap gap-2 justify-center text-xs">
+                                        <span className="flex items-center gap-1.5 bg-rose-50 text-rose-700 px-2.5 py-1 rounded-md font-medium border border-rose-100">
+                                            <span className="w-1.5 h-1.5 rounded-full bg-rose-500"></span> חג / מועד
+                                        </span>
+                                        <span className="flex items-center gap-1.5 bg-indigo-50 text-indigo-700 px-2.5 py-1 rounded-md font-medium border border-indigo-100">
+                                            <span className="w-1.5 h-1.5 rounded-full bg-indigo-500"></span> יום הולדת
+                                        </span>
+                                        <span className="flex items-center gap-1.5 bg-amber-50 text-amber-700 px-2.5 py-1 rounded-md font-medium border border-amber-100">
+                                            <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span> יום שיא
+                                        </span>
+                                        <span className="flex items-center gap-1.5 bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-md font-medium border border-emerald-100">
+                                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> יום הורים
+                                        </span>
+                                        <span className="flex items-center gap-1.5 bg-purple-50 text-purple-700 px-2.5 py-1 rounded-md font-medium border border-purple-100">
+                                            <span className="w-1.5 h-1.5 rounded-full bg-purple-500"></span> מבחן
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div className="grid grid-cols-7 gap-2 text-center font-semibold text-slate-600 text-xs sm:text-sm">
+                                    <div className="py-2 bg-slate-100 rounded-lg">ראשון</div>
+                                    <div className="py-2 bg-slate-100 rounded-lg">שני</div>
+                                    <div className="py-2 bg-slate-100 rounded-lg">שלישי</div>
+                                    <div className="py-2 bg-slate-100 rounded-lg">רביעי</div>
+                                    <div className="py-2 bg-slate-100 rounded-lg">חמישי</div>
+                                    <div className="py-2 bg-slate-100 rounded-lg">שישי</div>
+                                    <div className="py-2 bg-slate-100 text-rose-500 rounded-lg">שבת</div>
+                                </div>
+
+                                <div className="grid grid-cols-7 gap-2">
+                                    {daysInMonthGrid.map((day, idx) => {
+                                        if (day === null) {
+                                            return <div key={`empty-${idx}`} className="bg-slate-50/50 rounded-xl min-h-[100px] border border-dashed border-slate-200"></div>;
+                                        }
+
+                                        const { holidays, events, dateStr } = getDayContent(day);
+
+                                        return (
+                                            <div 
+                                                key={`day-${day}`}
+                                                className={`bg-white rounded-xl min-h-[105px] p-2 border transition relative group flex flex-col justify-between border-slate-200 hover:border-indigo-300 hover:shadow-sm`}
+                                            >
+                                                <div className="flex justify-between items-center">
+                                                    <span className={`font-bold text-sm ${idx % 7 === 6 ? 'text-rose-500' : 'text-slate-800'}`}>
+                                                        {day}
+                                                    </span>
+                                                    
+                                                    {userRole === 'management' && (
+                                                        <button 
+                                                            onClick={() => handleOpenCalendarModal(dateStr)}
+                                                            className="opacity-0 group-hover:opacity-100 hover:bg-slate-100 text-indigo-600 rounded-md w-5 h-5 flex items-center justify-center transition"
+                                                            title="הוספת אירוע"
+                                                        >
+                                                            <i className="fa-solid fa-plus text-[10px]"></i>
+                                                        </button>
+                                                    )}
+                                                </div>
+
+                                                <div className="space-y-1.5 mt-2 flex-1 flex flex-col justify-end">
+                                                    {holidays.map((h, hIdx) => (
+                                                        <div key={`h-${hIdx}`} className="bg-rose-50 text-rose-700 text-[10px] p-1 rounded font-medium leading-tight border border-rose-100">
+                                                            🌟 {h.title}
+                                                        </div>
+                                                    ))}
+
+                                                    {events.map((e) => {
+                                                        let catClass = "bg-slate-50 text-slate-700 border-slate-100";
+                                                        if (e.category === 'birthday') catClass = "bg-indigo-50 text-indigo-700 border-indigo-100";
+                                                        if (e.category === 'school-day') catClass = "bg-amber-50 text-amber-700 border-amber-100";
+                                                        if (e.category === 'parents-day') catClass = "bg-emerald-50 text-emerald-700 border-emerald-100";
+                                                        if (e.category === 'exam') catClass = "bg-purple-50 text-purple-700 border-purple-100";
+
+                                                        return (
+                                                            <div 
+                                                                key={e.id}
+                                                                onClick={() => {
+                                                                    if (userRole === 'management') {
+                                                                        handleOpenCalendarModal(dateStr, e);
+                                                                    }
+                                                                }}
+                                                                className={`text-[10px] p-1 rounded font-semibold leading-tight border cursor-pointer hover:brightness-95 transition flex justify-between items-start group/ev ${catClass}`}
+                                                                title={e.description || e.title}
+                                                            >
+                                                                <span className="truncate flex-1">{e.title}</span>
+                                                                {userRole === 'management' && (
+                                                                    <div className="flex gap-1.5 opacity-0 group-hover/ev:opacity-100 transition mr-2 bg-white/70 px-1 rounded shadow-sm">
+                                                                        <button 
+                                                                            onClick={(ev) => { ev.stopPropagation(); handleOpenCalendarModal(dateStr, e); }}
+                                                                            className="hover:text-indigo-600" title="ערוך">
+                                                                            <i className="fa-solid fa-pen text-[9px]"></i>
+                                                                        </button>
+                                                                        <button 
+                                                                            onClick={(ev) => { ev.stopPropagation(); handleDeleteCalendarEvent(e.id); }}
+                                                                            className="hover:text-rose-600" title="מחק">
+                                                                            <i className="fa-solid fa-trash text-[9px]"></i>
+                                                                        </button>
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                        );
+                                                    })}
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+
+                                <div className="text-slate-400 text-xs text-center">
+                                    💡 צוות ניהול: להוספת אירוע חדש, רחפו עם הסמן מעל תא מסוים ולחצו על כפתור הפלוס (+). ניתן לערוך או למחוק אירוע ע"י לחיצה עליו.
+                                </div>
+                            </div>
+                        )}
+
+                        {}
+                        {activeTab === 'duty' && (
+                            <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 space-y-6 animate-in fade-in">
+                                
+                                <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                                    <div>
+                                        <h2 className="text-xl font-bold text-slate-900">מערכת תורנויות מורות ותומכות הוראה תשפ"ז</h2>
+                                        <p className="text-slate-500 text-xs mt-0.5">סימון שיבוצים שבועי המבוסס על מסמך התורנויות בית ספרי</p>
+                                    </div>
+                                    <div className="flex items-center gap-3">
+                                        <span className="bg-indigo-50 text-indigo-700 text-xs font-semibold px-3 py-1 rounded-full border border-indigo-100">
+                                            מבוסס על: "תורנויות מורות.ים תשפ”ו.jpg"
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div className="overflow-x-auto rounded-2xl border border-slate-200 shadow-sm">
+                                    <table className="w-full text-right border-collapse min-w-[900px]">
+                                        <thead>
+                                            <tr className="bg-slate-100 text-slate-700 text-xs font-bold border-b border-slate-200">
+                                                <th className="p-3 text-center border-l border-slate-200 w-[120px]">שעה / הפסקה</th>
+                                                <th className="p-3 text-center border-l border-slate-200 w-[200px]">אזור תורנות</th>
+                                                <th className="p-3 border-l border-slate-200 text-center">יום ראשון</th>
+                                                <th className="p-3 border-l border-slate-200 text-center">יום שני</th>
+                                                <th className="p-3 border-l border-slate-200 text-center">יום שלישי</th>
+                                                <th className="p-3 border-l border-slate-200 text-center">יום רביעי</th>
+                                                <th className="p-3 border-l border-slate-200 text-center">יום חמישי</th>
+                                                <th className="p-3 text-center text-rose-500">יום שישי</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="text-xs text-slate-700">
+                                            
+                                            {/* MORNING BREAK */}
+                                            <tr className="bg-slate-50/70 font-semibold text-slate-800">
+                                                <td className="p-3 text-center border-l border-b border-slate-200" rowSpan="4">
+                                                    <div className="font-bold text-indigo-800">תורנות בוקר</div>
+                                                    <div className="text-[10px] text-slate-400 mt-1">07:45 - 08:00</div>
+                                                </td>
+                                            </tr>
+                                            {["morning-1", "morning-2", "morning-3"].map((rowId) => (
+                                                <tr key={rowId} className="border-b border-slate-200 hover:bg-slate-50/40">
+                                                    <td className="p-3 font-semibold border-l border-slate-200 bg-slate-50/50 text-slate-700">
+                                                        {dutyRoster[rowId]?.name}
+                                                    </td>
+                                                    {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri"].map((dayCode) => {
+                                                        const val = dutyRoster[rowId]?.[dayCode] || "";
+                                                        return (
+                                                            <td 
+                                                                key={dayCode} 
+                                                                className="p-2 border-l border-slate-200 text-center relative group"
+                                                            >
+                                                                <div className="min-h-[30px] flex items-center justify-center font-medium">
+                                                                    {editingDutyCell?.rowId === rowId && editingDutyCell?.dayCode === dayCode ? (
+                                                                        <div className="flex items-center gap-1 w-full max-w-[140px]">
+                                                                            <input 
+                                                                                type="text" 
+                                                                                value={editingDutyValue}
+                                                                                onChange={(e) => setEditingDutyValue(e.target.value)}
+                                                                                onKeyDown={(e) => e.key === 'Enter' && handleSaveDutyCell()}
+                                                                                className="w-full border border-indigo-400 rounded px-1.5 py-0.5 outline-none text-center"
+                                                                                autoFocus
+                                                                            />
+                                                                            <button onClick={handleSaveDutyCell} className="bg-indigo-600 text-white rounded p-1 w-6 h-6 flex items-center justify-center">
+                                                                                <i className="fa-solid fa-check"></i>
+                                                                            </button>
+                                                                        </div>
+                                                                    ) : (
+                                                                        <span 
+                                                                            className={`px-2 py-1 rounded transition-all ${userRole === 'management' ? 'cursor-pointer hover:bg-slate-100' : ''} ${val ? 'bg-indigo-50 text-indigo-700 font-semibold border border-indigo-100' : 'text-slate-400 italic'}`}
+                                                                            onClick={() => handleDutyCellClick(rowId, dayCode, val)}
+                                                                        >
+                                                                            {val || "פנוי"}
+                                                                        </span>
+                                                                    )}
+                                                                </div>
+                                                                
+                                                                {!val && !editingDutyCell && (
+                                                                    <button 
+                                                                        onClick={() => handleTeacherQuickClaimDuty(rowId, dayCode, val)}
+                                                                        className="absolute inset-y-1.5 left-1.5 hidden group-hover:flex items-center justify-center bg-indigo-600 text-white px-2 rounded text-[9px] font-semibold shadow-sm transition-all"
+                                                                    >
+                                                                        שיבוץ שלי
+                                                                    </button>
+                                                                )}
+                                                            </td>
+                                                        );
+                                                    })}
+                                                </tr>
+                                            ))}
+
+                                            {/* LONG BREAK */}
+                                            <tr className="bg-indigo-50/30 font-semibold text-slate-800">
+                                                <td className="p-3 text-center border-l border-b border-slate-200" rowSpan="7">
+                                                    <div className="font-bold text-indigo-900">הפסקה ארוכה</div>
+                                                    <div className="text-[10px] text-slate-400 mt-1">09:45 - 10:10</div>
+                                                </td>
+                                            </tr>
+                                            {["long-1", "long-2", "long-3", "long-4", "long-5", "long-6"].map((rowId) => (
+                                                <tr key={rowId} className="border-b border-slate-200 hover:bg-slate-50/40">
+                                                    <td className="p-3 font-semibold border-l border-slate-200 bg-slate-50/50 text-slate-700">
+                                                        {dutyRoster[rowId]?.name}
+                                                    </td>
+                                                    {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri"].map((dayCode) => {
+                                                        const val = dutyRoster[rowId]?.[dayCode] || "";
+                                                        
+                                                        if (dayCode === 'Fri' && (rowId === 'long-5' || rowId === 'long-6')) {
+                                                            if (rowId === 'long-5') {
+                                                                return (
+                                                                    <td key={dayCode} className="p-2 border-l border-slate-200 text-center bg-rose-50/20" rowSpan="2">
+                                                                        <div className="flex flex-col items-center justify-center gap-1 py-4 text-rose-600">
+                                                                            <span className="text-sm font-bold">🕯️ שבת</span>
+                                                                            <span className="text-sm font-bold">שלום ומבורך! 🕯️</span>
+                                                                        </div>
+                                                                    </td>
+                                                                );
+                                                            }
+                                                            return null;
+                                                        }
+
+                                                        return (
+                                                            <td 
+                                                                key={dayCode} 
+                                                                className="p-2 border-l border-slate-200 text-center relative group"
+                                                            >
+                                                                <div className="min-h-[30px] flex items-center justify-center font-medium">
+                                                                    {editingDutyCell?.rowId === rowId && editingDutyCell?.dayCode === dayCode ? (
+                                                                        <div className="flex items-center gap-1 w-full max-w-[140px]">
+                                                                            <input 
+                                                                                type="text" 
+                                                                                value={editingDutyValue}
+                                                                                onChange={(e) => setEditingDutyValue(e.target.value)}
+                                                                                onKeyDown={(e) => e.key === 'Enter' && handleSaveDutyCell()}
+                                                                                className="w-full border border-indigo-400 rounded px-1.5 py-0.5 outline-none text-center"
+                                                                                autoFocus
+                                                                            />
+                                                                            <button onClick={handleSaveDutyCell} className="bg-indigo-600 text-white rounded p-1 w-6 h-6 flex items-center justify-center">
+                                                                                <i className="fa-solid fa-check"></i>
+                                                                            </button>
+                                                                        </div>
+                                                                    ) : (
+                                                                        <span 
+                                                                            className={`px-2 py-1 rounded transition-all ${userRole === 'management' ? 'cursor-pointer hover:bg-slate-100' : ''} ${val ? 'bg-indigo-50 text-indigo-700 font-semibold border border-indigo-100' : 'text-slate-400 italic'}`}
+                                                                            onClick={() => handleDutyCellClick(rowId, dayCode, val)}
+                                                                        >
+                                                                            {val || "פנוי"}
+                                                                        </span>
+                                                                    )}
+                                                                </div>
+                                                                {!val && !editingDutyCell && (
+                                                                    <button 
+                                                                        onClick={() => handleTeacherQuickClaimDuty(rowId, dayCode, val)}
+                                                                        className="absolute inset-y-1.5 left-1.5 hidden group-hover:flex items-center justify-center bg-indigo-600 text-white px-2 rounded text-[9px] font-semibold shadow-sm transition-all"
+                                                                    >
+                                                                        שיבוץ שלי
+                                                                    </button>
+                                                                )}
+                                                            </td>
+                                                        );
+                                                    })}
+                                                </tr>
+                                            ))}
+
+                                            {/* SHORT BREAK */}
+                                            <tr className="bg-slate-50/70 font-semibold text-slate-800">
+                                                <td className="p-3 text-center border-l border-b border-slate-200" rowSpan="7">
+                                                    <div className="font-bold text-indigo-800">הפסקה קצרה</div>
+                                                    <div className="text-[10px] text-slate-400 mt-1">11:45 - 12:00</div>
+                                                </td>
+                                            </tr>
+                                            {["short-1", "short-2", "short-3", "short-4", "short-5", "short-6"].map((rowId, idx) => (
+                                                <tr key={rowId} className="border-b border-slate-200 hover:bg-slate-50/40">
+                                                    <td className="p-3 font-semibold border-l border-slate-200 bg-slate-50/50 text-slate-700">
+                                                        {dutyRoster[rowId]?.name}
+                                                    </td>
+                                                    {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri"].map((dayCode) => {
+                                                        
+                                                        // Friday specific removal of short break since they finish at 11:45
+                                                        if (dayCode === 'Fri') {
+                                                            if (idx === 0) {
+                                                                return (
+                                                                    <td key={dayCode} rowSpan="6" className="p-3 border-l border-slate-200 text-center bg-slate-50 align-middle">
+                                                                        <div className="flex flex-col items-center justify-center gap-1.5 py-4 text-slate-400">
+                                                                            <i className="fa-solid fa-bell-slash text-xl text-slate-300"></i>
+                                                                            <span className="font-bold text-xs text-rose-500">סיום לימודים (11:45)</span>
+                                                                            <span className="text-[10px]">אין הפסקה קצרה בשישי</span>
+                                                                        </div>
+                                                                    </td>
+                                                                );
+                                                            }
+                                                            return null;
+                                                        }
+
+                                                        const val = dutyRoster[rowId]?.[dayCode] || "";
+
+                                                        return (
+                                                            <td 
+                                                                key={dayCode} 
+                                                                className="p-2 border-l border-slate-200 text-center relative group"
+                                                            >
+                                                                <div className="min-h-[30px] flex items-center justify-center font-medium">
+                                                                    {editingDutyCell?.rowId === rowId && editingDutyCell?.dayCode === dayCode ? (
+                                                                        <div className="flex items-center gap-1 w-full max-w-[140px]">
+                                                                            <input 
+                                                                                type="text" 
+                                                                                value={editingDutyValue}
+                                                                                onChange={(e) => setEditingDutyValue(e.target.value)}
+                                                                                onKeyDown={(e) => e.key === 'Enter' && handleSaveDutyCell()}
+                                                                                className="w-full border border-indigo-400 rounded px-1.5 py-0.5 outline-none text-center"
+                                                                                autoFocus
+                                                                            />
+                                                                            <button onClick={handleSaveDutyCell} className="bg-indigo-600 text-white rounded p-1 w-6 h-6 flex items-center justify-center">
+                                                                                <i className="fa-solid fa-check"></i>
+                                                                            </button>
+                                                                        </div>
+                                                                    ) : (
+                                                                        <span 
+                                                                            className={`px-2 py-1 rounded transition-all ${userRole === 'management' ? 'cursor-pointer hover:bg-slate-100' : ''} ${val ? 'bg-indigo-50 text-indigo-700 font-semibold border border-indigo-100' : 'text-slate-400 italic'}`}
+                                                                            onClick={() => handleDutyCellClick(rowId, dayCode, val)}
+                                                                        >
+                                                                            {val || "פנוי"}
+                                                                        </span>
+                                                                    )}
+                                                                </div>
+                                                                {!val && !editingDutyCell && (
+                                                                    <button 
+                                                                        onClick={() => handleTeacherQuickClaimDuty(rowId, dayCode, val)}
+                                                                        className="absolute inset-y-1.5 left-1.5 hidden group-hover:flex items-center justify-center bg-indigo-600 text-white px-2 rounded text-[9px] font-semibold shadow-sm transition-all"
+                                                                    >
+                                                                        שיבוץ שלי
+                                                                    </button>
+                                                                )}
+                                                            </td>
+                                                        );
+                                                    })}
+                                                </tr>
+                                            ))}
+
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <div className="text-slate-400 text-xs text-center">
+                                    💡 לחצו על שם של תורנות ריקה על מנת להשתבץ עצמית, או לצוות הניהול: לחצו על התא כדי לערוך ידנית לכל שם של מורה.
+                                </div>
+                            </div>
+                        )}
+
+                        {}
+                        {activeTab === 'booking' && (
+                            <div className="space-y-6 animate-in fade-in">
+                                
+                                <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 space-y-6">
+                                    <div>
+                                        <h2 className="text-xl font-bold text-slate-900">שיבוץ ושריין מרחבי למידה לפי תאריכים</h2>
+                                        <p className="text-slate-500 text-xs mt-0.5">בחרו את מרחב הלמידה הרצוי ושבוע מערכת על מנת לשריין שעות לימוד עבור כיתתכם.</p>
+                                    </div>
+
+                                    <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+                                        {FACILITIES.map((fac) => (
+                                            <button
+                                                key={fac.id}
+                                                onClick={() => setActiveFacility(fac.id)}
+                                                className={`flex items-center justify-center gap-2.5 p-4 rounded-2xl border transition-all ${
+                                                    activeFacility === fac.id 
+                                                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-md transform -translate-y-0.5' 
+                                                    : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100 hover:border-slate-300'
+                                                }`}
+                                            >
+                                                <i className={`fa-solid ${fac.icon} text-lg`}></i>
+                                                <span className="font-semibold text-sm">{fac.name}</span>
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200">
+                                    <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-5">
+                                        <h3 className="font-bold text-lg text-slate-950 flex items-center gap-2">
+                                            <i className="fa-solid fa-calendar-week text-indigo-600"></i>
+                                            מערכת שיבוצים: {FACILITIES.find(f => f.id === activeFacility)?.name}
+                                        </h3>
+                                        
+                                        <div className="flex items-center gap-2 bg-slate-100 border border-slate-200 rounded-xl p-1">
+                                            <button onClick={() => setBookingWeekOffset(prev => prev - 1)} className="p-1.5 hover:bg-white rounded-lg text-slate-600 transition shadow-sm" title="שבוע קודם">
+                                                <i className="fa-solid fa-chevron-right"></i>
+                                            </button>
+                                            <span className="text-xs font-bold px-3 min-w-[150px] text-center text-indigo-700">
+                                                {bookingWeekOffset === 0 ? "השבוע הנוכחי" : (bookingWeekOffset > 0 ? `בעוד ${bookingWeekOffset} שבועות` : `לפני ${Math.abs(bookingWeekOffset)} שבועות`)}
+                                            </span>
+                                            <button onClick={() => setBookingWeekOffset(prev => prev + 1)} className="p-1.5 hover:bg-white rounded-lg text-slate-600 transition shadow-sm" title="שבוע הבא">
+                                                <i className="fa-solid fa-chevron-left"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div className="overflow-x-auto rounded-2xl border border-slate-200 shadow-sm">
+                                        <table className="w-full text-right border-collapse min-w-[700px]">
+                                            <thead>
+                                                <tr className="bg-slate-100 text-slate-700 text-xs font-bold border-b border-slate-200">
+                                                    <th className="p-3 text-center border-l border-slate-200 w-[120px]">שיעור / שעה</th>
+                                                    {currentBookingWeekDays.map((day) => (
+                                                        <th key={day.dateStr} className="p-3 text-center border-l border-slate-200">
+                                                            <div className="text-sm">יום {day.name}</div>
+                                                            <div className="text-[10px] text-slate-400 font-normal mt-0.5">{day.displayStr}</div>
+                                                        </th>
+                                                    ))}
+                                                </tr>
+                                            </thead>
+                                            <tbody className="text-xs text-slate-700">
+                                                {lessons.map((lessonNum) => (
+                                                    <tr key={lessonNum} className="border-b border-slate-200 hover:bg-slate-50/40">
+                                                        <td className="p-3 text-center border-l border-slate-200 bg-slate-50 font-bold text-slate-700">
+                                                            שיעור {lessonNum}
+                                                        </td>
+                                                        {currentBookingWeekDays.map((day) => {
+                                                            const bookingKey = `${activeFacility}_${day.dateStr}_${lessonNum}`;
+                                                            const booking = facilityBookings[bookingKey];
+
+                                                            return (
+                                                                <td 
+                                                                    key={day.dateStr}
+                                                                    onClick={() => handleOpenBookingModal(day.dateStr, lessonNum, day.name)}
+                                                                    className="p-3 border-l border-slate-200 text-center cursor-pointer transition hover:bg-indigo-50/30 relative"
+                                                                >
+                                                                    {booking ? (
+                                                                        <div className="bg-indigo-50 border border-indigo-100/60 rounded-xl p-2.5 text-right space-y-1 shadow-sm">
+                                                                            <div className="font-bold text-indigo-700 text-sm flex justify-between items-center">
+                                                                                <span>{booking.teacher}</span>
+                                                                                <span className="text-xs bg-indigo-100 text-indigo-800 px-1.5 py-0.5 rounded-md">{booking.grade}</span>
+                                                                            </div>
+                                                                            <div className="text-slate-600 text-[11px] truncate">
+                                                                                {booking.title || "שיעור רגיל"}
+                                                                            </div>
+                                                                        </div>
+                                                                    ) : (
+                                                                        <div className="py-4 text-slate-400 italic hover:text-indigo-600 transition">
+                                                                            <i className="fa-solid fa-plus-circle text-lg opacity-25 hover:opacity-100"></i>
+                                                                            <div className="text-[10px] mt-1 font-semibold">פנוי לשיבוץ</div>
+                                                                        </div>
+                                                                    )}
+                                                                </td>
+                                                            );
+                                                        })}
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+
+                            </div>
+                        )}
+
+                    </div>
+
+                    {}
+                    {/* MODAL 1: Notice Writer/Editor Modal */}
+                    {noticeModalOpen && (
+                        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 animate-in fade-in">
+                            <div className="bg-white rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden border border-slate-100">
+                                <div className="bg-indigo-700 p-6 text-white flex justify-between items-center">
+                                    <h3 className="font-bold text-lg">
+                                        {newNotice.id ? "עריכת הודעת הנהלה" : "כתיבת הודעת הנהלה חדשה"}
+                                    </h3>
+                                    <button onClick={() => setNoticeModalOpen(false)} className="text-white/80 hover:text-white">
+                                        <i className="fa-solid fa-xmark text-lg"></i>
+                                    </button>
+                                </div>
+
+                                <form onSubmit={handleSaveNotice} className="p-6 space-y-4">
+                                    <div>
+                                        <label className="block text-xs font-bold text-slate-500 mb-1">נושא ההודעה</label>
+                                        <input 
+                                            type="text"
+                                            required
+                                            value={newNotice.title}
+                                            onChange={(e) => setNewNotice({ ...newNotice, title: e.target.value })}
+                                            className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-indigo-500"
+                                            placeholder="הזינו כותרת קצרה וברורה"
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-xs font-bold text-slate-500 mb-1">תוכן ההודעה המלא</label>
+                                        <textarea 
+                                            rows="4"
+                                            required
+                                            value={newNotice.content}
+                                            onChange={(e) => setNewNotice({ ...newNotice, content: e.target.value })}
+                                            className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-indigo-500 resize-none"
+                                            placeholder="כתבו כאן את פרטי ההודעה לצוות..."
+                                        />
+                                    </div>
+
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div>
+                                            <label className="block text-xs font-bold text-slate-500 mb-1">רמת דחיפות</label>
+                                            <select
+                                                value={newNotice.importance}
+                                                onChange={(e) => setNewNotice({ ...newNotice, importance: e.target.value })}
+                                                className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white outline-none focus:border-indigo-500"
+                                            >
+                                                <option value="normal">רגיל</option>
+                                                <option value="high">חשוב</option>
+                                                <option value="urgent">דחוף ביותר!</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label className="block text-xs font-bold text-slate-500 mb-1">מפרסם ההודעה</label>
+                                            <input 
+                                                type="text"
+                                                disabled
+                                                value={userName}
+                                                className="w-full border border-slate-100 bg-slate-50 text-slate-500 rounded-xl px-3 py-2 text-sm outline-none cursor-not-allowed"
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <div className="flex justify-end gap-3 pt-2">
+                                        <button 
+                                            type="button"
+                                            onClick={() => setNoticeModalOpen(false)}
+                                            className="border border-slate-200 text-slate-600 hover:bg-slate-50 font-semibold py-2 px-4 rounded-xl text-sm"
+                                        >
+                                            ביטול
+                                        </button>
+                                        <button 
+                                            type="submit"
+                                            className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 px-5 rounded-xl text-sm shadow-sm"
+                                        >
+                                            שמירה ופרסום
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* MODAL 2: Calendar Event Modal */}
+                    {calendarModalOpen && (
+                        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 animate-in fade-in">
+                            <div className="bg-white rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden border border-slate-100">
+                                <div className="bg-indigo-700 p-6 text-white flex justify-between items-center">
+                                    <h3 className="font-bold text-lg">
+                                        {newCalendarEvent.id ? "עריכת אירוע בלוח" : "הוספת אירוע חדש ללוח"}
+                                    </h3>
+                                    <button onClick={() => setCalendarModalOpen(false)} className="text-white/80 hover:text-white">
+                                        <i className="fa-solid fa-xmark text-lg"></i>
+                                    </button>
+                                </div>
+
+                                <form onSubmit={handleSaveCalendarEvent} className="p-6 space-y-4">
+                                    <div>
+                                        <label className="block text-xs font-bold text-slate-500 mb-1">תאריך האירוע</label>
+                                        <input 
+                                            type="text"
+                                            disabled
+                                            value={selectedCalendarDate}
+                                            className="w-full border border-slate-100 bg-slate-50 text-slate-500 rounded-xl px-3 py-2 text-sm outline-none cursor-not-allowed"
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-xs font-bold text-slate-500 mb-1">כותרת האירוע / ציון יום</label>
+                                        <input 
+                                            type="text"
+                                            required
+                                            value={newCalendarEvent.title}
+                                            onChange={(e) => setNewCalendarEvent({ ...newCalendarEvent, title: e.target.value })}
+                                            className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-indigo-500"
+                                            placeholder="לדוגמה: יום הולדת לשחר הרכזת"
+                                        />
+                                    </div>
+
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div>
+                                            <label className="block text-xs font-bold text-slate-500 mb-1">קטגוריה</label>
+                                            <select
+                                                value={newCalendarEvent.category}
+                                                onChange={(e) => setNewCalendarEvent({ ...newCalendarEvent, category: e.target.value })}
+                                                className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white outline-none focus:border-indigo-500"
+                                            >
+                                                <option value="birthday">יום הולדת של הצוות 🎂</option>
+                                                <option value="school-day">יום שיא מיוחד 🏆</option>
+                                                <option value="parents-day">יום הורים 👥</option>
+                                                <option value="exam">מבחן שכבתי 📝</option>
+                                                <option value="other">אחר / שונות 🌟</option>
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-xs font-bold text-slate-500 mb-1">תיאור קצר או דגשים</label>
+                                        <textarea 
+                                            rows="3"
+                                            value={newCalendarEvent.description}
+                                            onChange={(e) => setNewCalendarEvent({ ...newCalendarEvent, description: e.target.value })}
+                                            className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-indigo-500 resize-none"
+                                            placeholder="מידע נוסף..."
+                                        />
+                                    </div>
+
+                                    <div className="flex justify-between items-center pt-2">
+                                        {newCalendarEvent.id ? (
+                                            <button 
+                                                type="button"
+                                                onClick={() => {
+                                                    handleDeleteCalendarEvent(newCalendarEvent.id);
+                                                    setCalendarModalOpen(false);
+                                                }}
+                                                className="text-rose-600 hover:text-rose-800 font-bold text-sm flex items-center gap-1"
+                                            >
+                                                <i className="fa-solid fa-trash-can"></i> מחק אירוע
+                                            </button>
+                                        ) : (
+                                            <div></div>
+                                        )}
+
+                                        <div className="flex gap-3">
+                                            <button 
+                                                type="button"
+                                                onClick={() => setCalendarModalOpen(false)}
+                                                className="border border-slate-200 text-slate-600 hover:bg-slate-50 font-semibold py-2 px-4 rounded-xl text-sm"
+                                            >
+                                                ביטול
+                                            </button>
+                                            <button 
+                                                type="submit"
+                                                className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 px-5 rounded-xl text-sm shadow-sm"
+                                            >
+                                                שמירת אירוע
+                                            </button>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* MODAL 3: Facility Booking Modal */}
+                    {bookingModalOpen && selectedBookingCell && (
+                        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 animate-in fade-in">
+                            <div className="bg-white rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden border border-slate-100">
+                                <div className="bg-indigo-700 p-6 text-white flex justify-between items-center">
+                                    <h3 className="font-bold text-lg">
+                                        רישום שיבוץ ל{FACILITIES.find(f => f.id === selectedBookingCell.facility)?.name}
+                                    </h3>
+                                    <button onClick={() => setBookingModalOpen(false)} className="text-white/80 hover:text-white">
+                                        <i className="fa-solid fa-xmark text-lg"></i>
+                                    </button>
+                                </div>
+
+                                <form onSubmit={handleSaveBooking} className="p-6 space-y-4">
+                                    <div className="grid grid-cols-2 gap-4 bg-slate-50 p-3 rounded-2xl border border-slate-200 text-xs">
+                                        <div>
+                                            <span className="font-bold text-slate-500 block">יום ותאריך:</span>
+                                            <span className="text-slate-800 font-semibold text-sm">יום {selectedBookingCell.dayName} ({selectedBookingCell.dateStr.split('-').reverse().join('/')})</span>
+                                        </div>
+                                        <div>
+                                            <span className="font-bold text-slate-500 block">שיעור:</span>
+                                            <span className="text-slate-800 font-semibold text-sm">שיעור {selectedBookingCell.lesson}</span>
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-xs font-bold text-slate-500 mb-1">שם המורה המשבץ</label>
+                                        <input 
+                                            type="text"
+                                            required
+                                            value={newBooking.teacher}
+                                            onChange={(e) => setNewBooking({ ...newBooking, teacher: e.target.value })}
+                                            className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-indigo-500"
+                                            placeholder="לדוגמה: שרה מורת מדעים"
+                                        />
+                                    </div>
+
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div>
+                                            <label className="block text-xs font-bold text-slate-500 mb-1">כיתה / שכבה</label>
+                                            <input 
+                                                type="text"
+                                                required
+                                                value={newBooking.grade}
+                                                onChange={(e) => setNewBooking({ ...newBooking, grade: e.target.value })}
+                                                className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-indigo-500"
+                                                placeholder="לדוגמה: ה'2"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="block text-xs font-bold text-slate-500 mb-1">מהות השיעור / פעילות</label>
+                                            <input 
+                                                type="text"
+                                                value={newBooking.title}
+                                                onChange={(e) => setNewBooking({ ...newBooking, title: e.target.value })}
+                                                className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-indigo-500"
+                                                placeholder="לדוגמה: מבחן מתוקשב"
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <div className="flex justify-between items-center pt-2">
+                                        {facilityBookings[`${selectedBookingCell.facility}_${selectedBookingCell.dateStr}_${selectedBookingCell.lesson}`] ? (
+                                            <button 
+                                                type="button"
+                                                onClick={handleDeleteBooking}
+                                                className="text-rose-600 hover:text-rose-800 font-bold text-sm flex items-center gap-1"
+                                            >
+                                                <i className="fa-solid fa-trash-can"></i> ביטול שיבוץ
+                                            </button>
+                                        ) : (
+                                            <div></div>
+                                        )}
+
+                                        <div className="flex gap-3">
+                                            <button 
+                                                type="button"
+                                                onClick={() => setBookingModalOpen(false)}
+                                                className="border border-slate-200 text-slate-600 hover:bg-slate-50 font-semibold py-2 px-4 rounded-xl text-sm"
+                                            >
+                                                סגור
+                                            </button>
+                                            <button 
+                                                type="submit"
+                                                className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 px-5 rounded-xl text-sm shadow-sm"
+                                            >
+                                                שריין מרחב
+                                            </button>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Footer */}
+                    <footer className="bg-slate-100 py-6 border-t border-slate-200 text-center text-xs text-slate-400 mt-auto">
+                        <div>כל הזכויות שמורות לבית ספר יסודי "שלנו" © תשפ"ז | 2026-2027</div>
+                        <div className="mt-1">מותאם ומעוצב לצוות מורות, תומכות הוראה והנהלה</div>
+                    </footer>
+
+                </div>
+            );
+        }
+
+        // Render React Application
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
